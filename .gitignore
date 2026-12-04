@@ -1,1 +1,12 @@
 data/indpensim/100_Batches_Indpensim_V3.csv
+# Fichiers Python generes automatiquement
+__pycache__/
+
+# Gros fichiers de donnees (trop lourds pour GitHub)
+data/indpensim/100_Batches_IndPenSim_V3.csv
+data/continuous_factory_process.csv
+
+# Documents personnels et fichiers temporaires
+*.docx
+docs/*.lo1
+docs/Looping2.loo
