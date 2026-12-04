@@ -1,50 +1,39 @@
+"""Vue Analyse : tableau de bord des lots (couche View du MVC)."""
 import streamlit as st
 
+from src.controllers.dashboard_controller import DashboardController, PARAMETRES
+
+
 def load_view():
-    """Vue d'analyse — endroit recommandé pour vos graphiques et visualisations.
+    """Affiche les indicateurs, le choix du lot et les 4 graphiques."""
+    controller = DashboardController()
 
-    Recommandations :
-    - Sur cette page, vous pouvez déposer vos graphiques (exploratoires, diagnostics, modèles de Machine Learning).
-    - Ces conseils sont facultatifs : adaptez‑les selon votre projet et vos préférences pédagogiques.
-    - Utilisez des légendes et interprétations courtes pour chaque graphique afin que le lecteur comprenne ce qu'il voit.
-    """
+    st.title("Tableau de bord des lots")
+    st.caption("Suivi des paramètres critiques des lots de fermentation (données simulées IndPenSim).")
 
-    st.set_page_config(page_title="Analyse", layout="wide")
+    # ---------- 1. Indicateurs clés (KPI) ----------
+    lots = controller.get_lots()
+    kpi = controller.get_indicateurs(lots)
 
-    st.title("Analyse — visualisations et exploration")
+    col1, col2, col3 = st.columns(3)
+    col1.metric("Nombre de lots", kpi["nb_lots"])
+    col2.metric("Lots en dérive", kpi["nb_derive"])
+    col3.metric("Durée moyenne (h)", kpi["duree_moyenne"])
 
-    st.markdown(
-        """
-        Sur cette page, vous devriez regrouper les graphiques les plus pertinents qui illustrent vos découvertes.
+    st.divider()
 
-        Vous pouvez inclure par exemple :
-        - Histogrammes et densités pour étudier la distribution d'une variable.
-        - Boxplots pour repérer des valeurs extrêmes.
-        - Heatmaps / matrices de corrélation pour explorer les relations entre variables.
-        - Pairplots ou scatterplots pour visualiser des relations bivariées.
-        - Graphiques temporels si vos données ont une composante date/heure.
-        - Résultats de modèles de Machine Learning (courbes d'apprentissage, matrices de confusion, etc.).
-        - Inférences via des boutons pour générer des prédictions à la volée...
+    # ---------- 2. Choix du lot ----------
+    numero_lot = st.selectbox("Choisir un lot", lots["numero_lot"])
 
-        Conseils (facultatifs mais recommandés) :
-        - Ajoutez un titre et une courte interprétation sous chaque graphique (2‑3 lignes).
-        - Sauvegardez les figures et fournissez le code qui les génère pour la reproductibilité.
-        - Si vous utilisez des notebooks, commentez les étapes de transformation qui précèdent chaque figure.
-        """
-    )
+    lot = lots[lots["numero_lot"] == numero_lot].iloc[0]
+    if lot["en_derive"] == 1:
+        st.error(f"Lot {numero_lot} : dérive détectée. Une non-conformité doit être ouverte.")
+    else:
+        st.success(f"Lot {numero_lot} : aucun écart détecté.")
 
-    st.subheader("Checklist pour vos visualisations")
-    st.markdown(
-        """
-        - [ ] Choisir le(s) graphique(s) adaptés aux variables.
-        - [ ] Vérifier la présence de valeurs manquantes et les traiter.
-        - [ ] Annoter les graphiques (titre, légende, unités).
-        - [ ] Rédiger 2‑3 phrases d'interprétation par graphique.
-        - [ ] Garder le code reproductible (fonctions / scripts séparés).
-        """
-    )
+    # ---------- 3. Graphiques (2 lignes de 2) ----------
+    mesures = controller.get_mesures(numero_lot)
 
-    st.subheader("Note aux étudiants")
-    st.info(
-        "Ces suggestions sont des bonnes pratiques : vous n'êtes pas obligé·e·s de toutes les suivre, mais elles facilitent la lecture et l'évaluation de votre travail."
-    )
+    zones = st.columns(2) + st.columns(2)
+    for zone, colonne in zip(zones, PARAMETRES):
+        zone.plotly_chart(controller.graphique_parametre(mesures, colonne))
