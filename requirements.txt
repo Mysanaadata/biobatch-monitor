@@ -6,3 +6,4 @@ seaborn
 streamlit
 certifi
 plotly
+scipy

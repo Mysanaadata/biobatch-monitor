@@ -1,6 +1,8 @@
-"""Logique métier du tableau de bord des lots (couche Controller du MVC)."""
+"""Logique métier du suivi des lots (couche Controller du MVC)."""
 import pandas as pd
 import plotly.express as px
+import plotly.graph_objects as go
+from scipy.stats import mannwhitneyu
 
 from src.models.lot_model import LotModel
 
@@ -11,39 +13,152 @@ PARAMETRES = {
     "oxygene": ("Oxygène dissous", "mg/L"),
     "penicilline": ("Pénicilline", "g/L"),
 }
+COULEURS = {"Conforme": "#2b8cbe", "Non conforme": "#d7301f"}
+
+# Règle de détection validée dans le notebook : un lot est en alerte si
+# la température est hors zone plus de 20 % du temps OU le pH plus de 18 % du temps
+SEUIL_TEMPERATURE = 20
+SEUIL_PH = 18
 
 
 class DashboardController:
-    """Prépare les indicateurs et les graphiques pour la vue Analyse."""
+    """Prépare les données, la détection et les graphiques pour la vue Analyse."""
 
     def __init__(self) -> None:
         self.model = LotModel()
 
-    def get_lots(self) -> pd.DataFrame:
-        """Demande au Model la liste des lots."""
-        return self.model.get_lots()
+    # ---------- 1. Données ----------
+    def get_toutes_mesures(self) -> pd.DataFrame:
+        """Mesures de tous les lots, avec le statut réel de chaque lot (Conforme / Non conforme)."""
+        mesures = self.model.get_toutes_mesures()
+        derive_du_lot = mesures.groupby("numero_lot")["indicateur_derive"].transform("max")
+        mesures["statut"] = derive_du_lot.map({0: "Conforme", 1: "Non conforme"})
+        return mesures
 
-    def get_indicateurs(self, lots: pd.DataFrame) -> dict:
-        """Calcule les 3 chiffres clés affichés en haut de la page."""
+    # ---------- 2. Analyse (méthode du notebook) ----------
+    def calculer_reference(self, mesures: pd.DataFrame, colonne: str) -> pd.DataFrame:
+        """Profil normal : médiane et zone 5 %–95 % des lots conformes, à chaque instant."""
+        conformes = mesures[mesures["statut"] == "Conforme"]
+        return conformes.groupby("temps_h")[colonne].agg(
+            mediane="median",
+            bas=lambda x: x.quantile(0.05),
+            haut=lambda x: x.quantile(0.95),
+        )
+
+    def calculer_recap(self, mesures: pd.DataFrame) -> pd.DataFrame:
+        """Tableau récapitulatif : une ligne par lot (statut réel, % hors zone, détection)."""
+        recap = mesures.groupby("numero_lot").agg(
+            statut=("statut", "first"),
+            duree_h=("temps_h", "max"),
+            penicilline_finale=("penicilline", "last"),
+        )
+        recap["penicilline_finale"] = recap["penicilline_finale"].round(2)
+
+        # % du temps hors de la zone normale, pour le pH et la température
+        for colonne in ["ph", "temperature"]:
+            d = mesures.join(self.calculer_reference(mesures, colonne), on="temps_h")
+            hors_zone = (d[colonne] < d["bas"]) | (d[colonne] > d["haut"])
+            recap[f"hors_zone_{colonne}"] = (hors_zone.groupby(d["numero_lot"]).mean() * 100).round(1)
+
+        # Règle de détection
+        alerte = ((recap["hors_zone_temperature"] > SEUIL_TEMPERATURE)
+                  | (recap["hors_zone_ph"] > SEUIL_PH))
+        recap["detection"] = alerte.map({True: "Alerte", False: "OK"})
+        return recap
+
+    def get_indicateurs(self, recap: pd.DataFrame) -> dict:
+        """Les 4 chiffres clés affichés en haut de la page."""
+        defaut = recap["statut"] == "Non conforme"
+        alerte = recap["detection"] == "Alerte"
         return {
-            "nb_lots": len(lots),
-            "nb_derive": int(lots["en_derive"].sum()),
-            "duree_moyenne": round(float(lots["duree_h"].mean()), 1),
+            "nb_lots": len(recap),
+            "nb_defauts": int(defaut.sum()),
+            "nb_alertes": int(alerte.sum()),
+            "nb_defauts_trouves": int((alerte & defaut).sum()),
+            "nb_fausses_alertes": int((alerte & ~defaut).sum()),
         }
 
-    def get_mesures(self, numero_lot: int) -> pd.DataFrame:
-        """Demande au Model les mesures d'un lot (int() : SQLite n'accepte pas les types numpy)."""
-        return self.model.get_mesures(int(numero_lot))
+    def filtrer_recap(self, recap: pd.DataFrame, filtre: str) -> pd.DataFrame:
+        """Filtre du tableau : Tous / Alerte / Non conforme / Fausses alertes."""
+        if filtre == "Alerte":
+            return recap[recap["detection"] == "Alerte"]
+        if filtre == "Non conforme":
+            return recap[recap["statut"] == "Non conforme"]
+        if filtre == "Fausses alertes":
+            return recap[(recap["detection"] == "Alerte") & (recap["statut"] == "Conforme")]
+        return recap
 
-    def graphique_parametre(self, mesures: pd.DataFrame, colonne: str):
-        """Construit la courbe d'un paramètre (pH, température...) en fonction du temps."""
+    def tableau_validation(self, recap: pd.DataFrame) -> pd.DataFrame:
+        """Matrice de confusion : statut réel (lignes) x détection (colonnes)."""
+        return pd.crosstab(recap["statut"], recap["detection"])
+
+    def tester_impact(self, recap: pd.DataFrame) -> dict:
+        """Compare la pénicilline finale des lots conformes et non conformes (test de Mann-Whitney)."""
+        conformes = recap.loc[recap["statut"] == "Conforme", "penicilline_finale"]
+        derives = recap.loc[recap["statut"] == "Non conforme", "penicilline_finale"]
+        _, p_value = mannwhitneyu(conformes, derives, alternative="two-sided")
+        return {
+            "mediane_conformes": round(float(conformes.median()), 1),
+            "mediane_derives": round(float(derives.median()), 1),
+            "p_value": round(float(p_value), 4),
+        }
+
+    # ---------- 3. Graphiques ----------
+    def graphique_profil(self, mesures: pd.DataFrame, reference: pd.DataFrame,
+                         colonne: str, numero_lot: int):
+        """Courbe du lot choisi sur la zone normale (même graphique que le notebook)."""
         titre, unite = PARAMETRES[colonne]
-        fig = px.line(
-            mesures,
-            x="temps_h",
-            y=colonne,
-            title=f"{titre} ({unite})",
-            labels={"temps_h": "Temps (h)", colonne: f"{titre} ({unite})"},
+        lot = mesures[mesures["numero_lot"] == numero_lot]
+
+        fig = go.Figure()
+        fig.add_trace(go.Scatter(
+            x=reference.index, y=reference["haut"], mode="lines",
+            line=dict(width=0), showlegend=False, hoverinfo="skip"))
+        fig.add_trace(go.Scatter(
+            x=reference.index, y=reference["bas"], mode="lines",
+            line=dict(width=0), fill="tonexty", fillcolor="rgba(173, 216, 230, 0.5)",
+            name="Zone normale (90 % des lots conformes)", hoverinfo="skip"))
+        fig.add_trace(go.Scatter(
+            x=reference.index, y=reference["mediane"], mode="lines",
+            line=dict(color="black", width=1.5), name="Lot typique (médiane)"))
+        fig.add_trace(go.Scatter(
+            x=lot["temps_h"], y=lot[colonne], mode="lines",
+            line=dict(color="#d7301f", width=1.5), name=f"Lot {numero_lot}"))
+        fig.update_layout(
+        title=f"Lot {numero_lot} : {titre} par rapport au profil normal",
+            xaxis_title="Temps (h)",
+            yaxis_title=titre if titre == unite else f"{titre} ({unite})",
+            template="plotly_white", height=400,
+            legend=dict(orientation="h", y=1.12, x=1, xanchor="right"),
         )
-        fig.update_layout(height=300, margin=dict(l=10, r=10, t=40, b=10))
+        return fig
+
+    def graphique_barres(self, recap: pd.DataFrame, colonne: str, seuil: float):
+        """Barres des 100 lots : % du temps hors zone, couleur = statut réel, ligne = seuil."""
+        titre, _ = PARAMETRES[colonne]
+        fig = px.bar(
+            recap.reset_index(), x="numero_lot", y=f"hors_zone_{colonne}", color="statut",
+            color_discrete_map=COULEURS,
+            labels={"numero_lot": "Numéro de lot", f"hors_zone_{colonne}": "% du temps hors zone",
+                    "statut": "Statut réel"},
+            title=f"{titre} : % du temps hors de la zone normale",
+            template="plotly_white",
+        )
+        fig.add_hline(y=seuil, line_dash="dash", line_color="black",
+                      annotation_text=f"seuil d'alerte : {seuil} %", annotation_position="top left")
+        fig.update_layout(height=380, legend=dict(orientation="h", y=1.12, x=1, xanchor="right"))
+        return fig
+
+    def graphique_impact(self, recap: pd.DataFrame):
+        """Boxplot de la pénicilline finale : lots conformes vs lots non conformes."""
+        effectifs = recap["statut"].value_counts()
+        fig = px.box(
+            recap.reset_index(), x="statut", y="penicilline_finale", color="statut",
+            color_discrete_map=COULEURS, points="all", hover_data=["numero_lot"],
+            labels={"statut": "", "penicilline_finale": "Pénicilline finale (g/L)"},
+            title="Les lots non conformes produisent moins de pénicilline",
+            template="plotly_white",
+        )
+        fig.for_each_trace(lambda t: t.update(name=f"{t.name} (n = {effectifs[t.name]})"))
+        fig.update_layout(height=420)
         return fig

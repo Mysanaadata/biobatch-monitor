@@ -35,3 +35,15 @@ class LotModel:
         df = pd.read_sql_query(query, con, params=(numero_lot,))
         con.close()
         return df
+    
+    def get_toutes_mesures(self) -> pd.DataFrame:
+        """Renvoie les mesures de tous les lots (pour construire le profil normal)."""
+        con = sqlite3.connect(DB_PATH)
+        query = """
+            SELECT numero_lot, temps_h, ph, temperature, oxygene, penicilline, indicateur_derive
+            FROM mesures
+            ORDER BY numero_lot, temps_h
+        """
+        df = pd.read_sql_query(query, con)
+        con.close()
+        return df

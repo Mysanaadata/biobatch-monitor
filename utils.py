@@ -79,4 +79,4 @@ def navbar_component():
         }
     </script>
     '''
-    html(js)
+    html(js, height=0)
