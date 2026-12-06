@@ -63,6 +63,25 @@ class Database:
             efficacite_verifiee INTEGER NOT NULL DEFAULT 0,
             numero_nc INTEGER NOT NULL REFERENCES non_conformites(numero_nc))""")
 
+        # Piste d'audit (BPF, Annexe 11) : chaque modification d'une NC est conservée
+        self.execute("""CREATE TABLE IF NOT EXISTS historique_modifications(
+            numero_modif INTEGER PRIMARY KEY AUTOINCREMENT,
+            champ VARCHAR(50) NOT NULL,
+            ancienne_valeur TEXT,
+            nouvelle_valeur TEXT,
+            motif TEXT NOT NULL,
+            date_modif DATETIME NOT NULL,
+            numero_nc INTEGER NOT NULL REFERENCES non_conformites(numero_nc),
+            numero_utilisateur INTEGER NOT NULL REFERENCES users(uid))""")
+
+        # Triggers : la base elle-même refuse de modifier ou de supprimer une trace
+        self.execute("""CREATE TRIGGER IF NOT EXISTS historique_sans_modification
+            BEFORE UPDATE ON historique_modifications
+            BEGIN SELECT RAISE(ABORT, 'Piste d''audit : modification interdite'); END""")
+        self.execute("""CREATE TRIGGER IF NOT EXISTS historique_sans_suppression
+            BEFORE DELETE ON historique_modifications
+            BEGIN SELECT RAISE(ABORT, 'Piste d''audit : suppression interdite'); END""")
+
         # Sécurité : supprime l'ancien compte "admin" créé avec un mot de passe en clair
         self.execute("DELETE FROM users WHERE email = ?", ("admin",))
         self.commit()

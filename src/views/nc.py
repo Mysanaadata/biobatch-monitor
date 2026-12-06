@@ -1,6 +1,7 @@
 """Vue Non-conformités : déclarer, suivre et traiter les NC (couche View du MVC)."""
 from datetime import date
 
+import pandas as pd
 import streamlit as st
 
 from src.controllers.dashboard_controller import PARAMETRES
@@ -8,13 +9,35 @@ from src.controllers.nc_controller import CRITICITES, DECISIONS, TYPES_CAPA, NcC
 
 STATUTS = ["Toutes", "ouverte", "en analyse", "décision prise", "clôturée"]
 
+# Libellés affichés pour les valeurs stockées en base (la base garde les valeurs techniques)
+STATUTS_LOT = {"libre": "Libre", "quarantaine": "Quarantaine", "libere": "Libéré", "detruit": "Détruit"}
+
 # Noms des colonnes affichés dans la liste des NC
 NOMS_COLONNES = {
-    "numero_nc": "N° NC", "date_ouverture": "Ouverture", "numero_lot": "Lot",
+    "numero_nc": "N° NC", "date_ouverture": "Date d'ouverture", "numero_lot": "Lot",
     "statut_lot": "Statut du lot", "parametre_derive": "Paramètre", "description": "Description",
     "analyse_impact": "Analyse d'impact", "cause_racine": "Cause racine", "criticite": "Criticité",
-    "decision": "Décision", "statut": "Statut NC", "date_cloture": "Clôture", "declarant": "Déclarant",
+    "decision": "Décision", "statut": "Statut NC", "date_cloture": "Date de clôture", "declarant": "Émetteur",
 }
+
+
+# Noms des colonnes affichés dans la piste d'audit
+NOMS_HISTORIQUE = {
+    "date_modif": "Date et heure", "champ": "Champ modifié", "ancienne_valeur": "Ancienne valeur",
+    "nouvelle_valeur": "Nouvelle valeur", "motif": "Motif", "auteur": "Auteur",
+}
+
+
+def preparer_liste(ncs):
+    """Met la liste des NC en forme pour l'affichage : libellés, majuscules, dates, cases vides."""
+    ncs = ncs.copy()
+    ncs["parametre_derive"] = ncs["parametre_derive"].map(lambda c: PARAMETRES.get(c, (c,))[0])
+    ncs["statut"] = ncs["statut"].str.capitalize()
+    ncs["statut_lot"] = ncs["statut_lot"].map(lambda s: STATUTS_LOT.get(s, s))
+    for colonne in ["date_ouverture", "date_cloture"]:
+        ncs[colonne] = pd.to_datetime(ncs[colonne]).dt.strftime("%d/%m/%Y")
+    ncs["criticite"] = ncs["criticite"].str.capitalize()
+    return ncs.fillna("—")
 
 
 def afficher_resultat(resultat: dict) -> None:
@@ -44,21 +67,22 @@ def load_view():
     with onglet1:
         with st.form("form_declarer", clear_on_submit=True):
             numero_lot = st.number_input("Numéro du lot", min_value=1, max_value=100, step=1)
-            parametre = st.selectbox("Paramètre en dérive", list(PARAMETRES),
+            parametre = st.selectbox("Paramètre concerné", list(PARAMETRES),
                                      format_func=lambda c: PARAMETRES[c][0])
-            description = st.text_area("Description de l'écart constaté", max_chars=1000)
+            description = st.text_area("Description de l'écart constaté", max_chars=1000,
+                                       help="Préciser : valeur obtenue, critère attendu, période concernée.")
             envoyer = st.form_submit_button("Déclarer la NC")
         if envoyer:
             afficher_resultat(controller.declarer_nc(utilisateur, numero_lot, parametre, description))
 
     # ---------- 2. READ : liste des NC ----------
     with onglet2:
-        filtre = st.radio("Statut", STATUTS, horizontal=True)
+        filtre = st.radio("Statut", STATUTS, horizontal=True, format_func=str.capitalize)
         ncs = controller.get_ncs(filtre)
         if ncs.empty:
             st.info("Aucune non-conformité pour ce statut.")
         else:
-            st.dataframe(ncs.rename(columns=NOMS_COLONNES), hide_index=True)
+            st.dataframe(preparer_liste(ncs).rename(columns=NOMS_COLONNES), hide_index=True)
 
     # ---------- 3. UPDATE : traiter une NC ----------
     with onglet3:
@@ -71,20 +95,34 @@ def load_view():
         numero_nc = st.selectbox("Choisir une NC", a_traiter["numero_nc"],
                                  format_func=lambda n: f"NC n° {n}")
         nc = a_traiter[a_traiter["numero_nc"] == numero_nc].iloc[0].to_dict()
-        st.markdown(f"**Lot {nc['numero_lot']}** (statut du lot : {nc['statut_lot']}) — "
-                    f"paramètre : {PARAMETRES[nc['parametre_derive']][0]} — statut de la NC : **{nc['statut']}**")
+        statut_lot = STATUTS_LOT.get(nc["statut_lot"], nc["statut_lot"])
+        st.markdown(f"**Lot {nc['numero_lot']}** (statut du lot : {statut_lot}) — "
+                    f"paramètre : {PARAMETRES[nc['parametre_derive']][0]} — "
+                    f"statut de la NC : **{nc['statut'].capitalize()}**")
         st.write(f"Description : {nc['description']}")
+
+        # Piste d'audit : toutes les modifications de la NC (BPF, Annexe 11)
+        with st.expander("📜 Historique des modifications (piste d'audit)"):
+            historique = controller.get_historique(numero_nc)
+            if historique.empty:
+                st.caption("Aucune modification enregistrée pour cette NC.")
+            else:
+                historique["date_modif"] = pd.to_datetime(historique["date_modif"]).dt.strftime("%d/%m/%Y %H:%M")
+                st.dataframe(historique.fillna("—").rename(columns=NOMS_HISTORIQUE), hide_index=True)
 
         # 3a. Analyse (technicien ou AQ)
         st.subheader("1. Analyse d'impact et cause racine")
         with st.form("form_analyse"):
             analyse = st.text_area("Analyse d'impact", value=nc["analyse_impact"] or "")
             cause = st.text_area("Cause racine", value=nc["cause_racine"] or "")
+            motif = st.text_input("Motif de la modification",
+                                  help="Obligatoire si vous modifiez une analyse déjà enregistrée.")
             if st.form_submit_button("Enregistrer l'analyse"):
-                afficher_resultat(controller.documenter_analyse(numero_nc, analyse, cause))
+                afficher_resultat(controller.documenter_analyse(utilisateur, nc, analyse, cause, motif))
 
         if not est_aq:
-            st.info("La décision, les CAPA et la clôture sont réservées à la responsable Assurance Qualité.")
+            st.info("La décision sur le lot, les CAPA et la clôture de la NC relèvent de la responsable "
+                    "Assurance Qualité (AQ).")
             return
 
         # 3b. Décision (AQ)
@@ -95,8 +133,10 @@ def load_view():
             liste_decisions = list(DECISIONS)
             decision = st.selectbox("Décision", liste_decisions,
                                     index=liste_decisions.index(nc["decision"]) if nc["decision"] in DECISIONS else 0)
+            motif_decision = st.text_input("Motif de la modification",
+                                           help="Obligatoire si vous modifiez une décision déjà enregistrée.")
             if st.form_submit_button("Enregistrer la décision"):
-                afficher_resultat(controller.decider(utilisateur, numero_nc, criticite, decision))
+                afficher_resultat(controller.decider(utilisateur, nc, criticite, decision, motif_decision))
 
         # 3c. CAPA (AQ)
         st.subheader("3. Actions correctives et préventives (CAPA)")

@@ -51,6 +51,16 @@ class NcModel:
             (numero_nc, description, type_capa, date_echeance),
         )
 
+    def ajouter_historique(self, numero_nc: int, champ: str, ancienne_valeur, nouvelle_valeur,
+                           motif: str, date_modif: str, numero_utilisateur: int) -> int:
+        """Ajoute une trace dans la piste d'audit (INSERT seulement, jamais d'UPDATE ni de DELETE)."""
+        return self._ecrire(
+            """INSERT INTO historique_modifications
+               (numero_nc, champ, ancienne_valeur, nouvelle_valeur, motif, date_modif, numero_utilisateur)
+               VALUES (?, ?, ?, ?, ?, ?, ?)""",
+            (numero_nc, champ, ancienne_valeur, nouvelle_valeur, motif, date_modif, numero_utilisateur),
+        )
+
     # ---------- READ ----------
     def get_ncs(self) -> pd.DataFrame:
         """Liste de toutes les NC, avec le statut du lot et l'e-mail du déclarant."""
@@ -69,6 +79,18 @@ class NcModel:
         return self._lire(
             """SELECT numero_capa, description, type, date_echeance, efficacite_verifiee
                FROM capas WHERE numero_nc = ? ORDER BY numero_capa""",
+            (numero_nc,),
+        )
+
+    def get_historique(self, numero_nc: int) -> pd.DataFrame:
+        """Piste d'audit d'une NC, de la plus ancienne à la plus récente modification."""
+        return self._lire(
+            """SELECT h.date_modif, h.champ, h.ancienne_valeur, h.nouvelle_valeur, h.motif,
+                      u.email AS auteur
+               FROM historique_modifications AS h
+               JOIN users AS u ON u.uid = h.numero_utilisateur
+               WHERE h.numero_nc = ?
+               ORDER BY h.numero_modif""",
             (numero_nc,),
         )
 
