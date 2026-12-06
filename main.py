@@ -5,7 +5,7 @@ from src.views import home, dataset, analysis, conclusion, login, logout, nc
 from src.router import get_route, redirect
 import utils as utl
 
-st.set_page_config(layout="wide", page_title="Projet Fil Rouge")
+st.set_page_config(layout="wide", page_title="BioBatch Monitor")
 
 utl.inject_custom_css()
 utl.navbar_component()

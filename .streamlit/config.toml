@@ -1,0 +1,3 @@
+[client]
+# Masque le bouton "Deploy" et le menu de developpement pendant la demo
+toolbarMode = "viewer"

@@ -89,7 +89,7 @@ class DashboardController:
         return recap
 
     def tableau_validation(self, recap: pd.DataFrame) -> pd.DataFrame:
-        """Matrice de confusion : statut réel (lignes) x détection (colonnes)."""
+        """Matrice de confusion : statut de référence (lignes) x détection (colonnes)."""
         return pd.crosstab(recap["statut"], recap["detection"])
 
     def tester_impact(self, recap: pd.DataFrame) -> dict:
@@ -120,12 +120,13 @@ class DashboardController:
             name="Zone normale (90 % des lots conformes)", hoverinfo="skip"))
         fig.add_trace(go.Scatter(
             x=reference.index, y=reference["mediane"], mode="lines",
-            line=dict(color="black", width=1.5), name="Lot typique (médiane)"))
+            line=dict(color="black", width=1.5), name="Profil médian des lots conformes"))
         fig.add_trace(go.Scatter(
             x=lot["temps_h"], y=lot[colonne], mode="lines",
             line=dict(color="#d7301f", width=1.5), name=f"Lot {numero_lot}"))
+        titre_court = titre if titre == "pH" else titre.lower()
         fig.update_layout(
-        title=f"Lot {numero_lot} : {titre} par rapport au profil normal",
+            title=f"Lot {numero_lot} : {titre_court} par rapport au profil normal",
             xaxis_title="Temps (h)",
             yaxis_title=titre if titre == unite else f"{titre} ({unite})",
             template="plotly_white", height=400,
@@ -140,7 +141,7 @@ class DashboardController:
             recap.reset_index(), x="numero_lot", y=f"hors_zone_{colonne}", color="statut",
             color_discrete_map=COULEURS,
             labels={"numero_lot": "Numéro de lot", f"hors_zone_{colonne}": "% du temps hors zone",
-                    "statut": "Statut réel"},
+                    "statut": "Statut de référence"},
             title=f"{titre} : % du temps hors de la zone normale",
             template="plotly_white",
         )

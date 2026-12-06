@@ -28,7 +28,7 @@ def navbar_component():
                 <nav class="navbar" id="navbar">
                     <div class="nav-container">
                         <div class="brand">
-                            <a href="/?nav=%2Fhome" class="brand-link">🚀 DataRockstars</a>
+                            <a href="/?nav=%2Fhome" class="brand-link">🧪 BioBatch Monitor</a>
                         </div>
                         <ul class="navlist">
                             {navbar_items}

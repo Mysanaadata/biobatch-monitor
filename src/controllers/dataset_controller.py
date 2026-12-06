@@ -6,7 +6,7 @@ from src.models.lot_model import LotModel
 # Les 4 groupes de lots décrits par les auteurs du jeu de données (Goldrick et al., 2019)
 GROUPES_DE_LOTS = pd.DataFrame({
     "Lots": ["1 à 30", "31 à 60", "61 à 90", "91 à 100"],
-    "Mode de pilotage / particularité": ["Recette fixe", "Opérateurs",
+    "Mode de pilotage / particularité": ["Recette fixe", "Pilotage par l'opérateur",
                                          "Contrôle avancé (spectroscopie Raman)",
                                          "Lots en dérive (défauts simulés du procédé)"],
 })
@@ -15,14 +15,16 @@ GROUPES_DE_LOTS = pd.DataFrame({
 VARIABLES = pd.DataFrame({
     "Variable": ["Temps", "pH", "Température", "Oxygène dissous", "Pénicilline", "Indicateur de dérive"],
     "Unité": ["h", "—", "°C", "mg/L", "g/L", "0 / 1"],
-    "Rôle": ["Axe du temps de chaque lot", "Paramètre critique régulé", "Paramètre critique régulé",
-             "Activité des micro-organismes", "Production (qualité du lot)",
-             "Vérité terrain : sert uniquement à valider la détection"],
+    "Rôle": ["Axe du temps de chaque lot", "Paramètre critique du procédé (CPP), régulé",
+             "Paramètre critique du procédé (CPP), régulé",
+             "Indicateur de l'activité des micro-organismes",
+             "Concentration finale (indicateur de rendement du lot)",
+             "Statut de référence (simulé) : sert uniquement à valider la règle de détection"],
 })
 
 NOMS_COLONNES = {
     "numero_lot": "Lot", "temps_h": "Temps (h)", "ph": "pH", "temperature": "Température (°C)",
-    "oxygene": "Oxygène (mg/L)", "penicilline": "Pénicilline (g/L)", "indicateur_derive": "Dérive",
+    "oxygene": "Oxygène dissous (mg/L)", "penicilline": "Pénicilline (g/L)", "indicateur_derive": "Dérive (0/1)",
 }
 
 
@@ -47,7 +49,7 @@ class DatasetController:
 
     def get_statistiques(self, mesures: pd.DataFrame) -> pd.DataFrame:
         """Statistiques descriptives des paramètres mesurés (moyenne, min, max…)."""
-        colonnes = ["pH", "Température (°C)", "Oxygène (mg/L)", "Pénicilline (g/L)"]
+        colonnes = ["pH", "Température (°C)", "Oxygène dissous (mg/L)", "Pénicilline (g/L)"]
         stats = mesures[colonnes].describe().T
         stats = stats.rename(columns={"count": "Nombre", "mean": "Moyenne", "std": "Écart-type",
                                       "min": "Min", "25%": "Q1", "50%": "Médiane", "75%": "Q3",

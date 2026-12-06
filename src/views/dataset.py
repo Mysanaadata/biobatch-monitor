@@ -18,9 +18,9 @@ def load_view():
 
     st.title("Jeu de données IndPenSim")
     st.markdown(
-        "Les données proviennent d'**IndPenSim**, une simulation d'une cuve industrielle de "
-        "fermentation de pénicilline de **100 000 litres**, construite à partir de données "
-        "industrielles réelles (Goldrick et al., 2015 et 2019 — Université de Manchester et "
+        "Les données proviennent d'**IndPenSim**, une simulation d'un fermenteur industriel "
+        "de pénicilline de **100 000 L**, dont le modèle a été validé sur des données "
+        "industrielles (Goldrick et al., 2015 et 2019 — Université de Manchester et "
         "University College London). Elles sont publiques et téléchargées sur Kaggle. "
         "**Aucune donnée d'entreprise n'est utilisée.**"
     )
@@ -47,11 +47,11 @@ def load_view():
         "spectres Raman) a été lu par blocs de 100 000 lignes ; seules les 14 colonnes utiles "
         "ont été gardées (9 Mo), dont 6 sont utilisées dans l'application.\n"
         "- **Qualité** : 0 valeur manquante, 0 doublon.\n"
-        "- **Problème détecté** : un nom de colonne contient des virgules, ce qui décale les "
-        "étiquettes du fichier CSV : les colonnes « Batch ID » et « Fault flag » sont donc "
+        "- **Anomalie détectée** : un nom de colonne contient des virgules, ce qui décale les "
+        "en-têtes du fichier CSV : les colonnes « Batch ID » et « Fault flag » sont donc "
         "inexploitables. Le numéro de lot est reconstruit (le temps repart à zéro à chaque lot) "
         "et la dérive est lue dans « Fault reference ».\n"
-        "- **Transformation** : température convertie de Kelvin en degrés Celsius, puis "
+        "- **Transformation** : température convertie de kelvins (K) en degrés Celsius (°C), puis "
         "chargement dans la base SQLite (tables lots et mesures)."
     )
 
@@ -60,4 +60,5 @@ def load_view():
     st.dataframe(mesures.head(20).round(3), hide_index=True)
 
     st.subheader("Statistiques descriptives")
+    st.caption("Statistiques calculées sur les 113 935 mesures des 100 lots, lots en dérive inclus.")
     st.dataframe(controller.get_statistiques(mesures))
