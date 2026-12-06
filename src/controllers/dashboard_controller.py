@@ -13,7 +13,7 @@ PARAMETRES = {
     "oxygene": ("Oxygène dissous", "mg/L"),
     "penicilline": ("Pénicilline", "g/L"),
 }
-COULEURS = {"Conforme": "#2b8cbe", "Non conforme": "#d7301f"}
+COULEURS = {"Conforme": "#2b8cbe", "En dérive": "#d7301f"}
 
 # Règle de détection validée dans le notebook : un lot est en alerte si
 # la température est hors zone plus de 20 % du temps OU le pH plus de 18 % du temps
@@ -29,10 +29,10 @@ class DashboardController:
 
     # ---------- 1. Données ----------
     def get_toutes_mesures(self) -> pd.DataFrame:
-        """Mesures de tous les lots, avec le statut réel de chaque lot (Conforme / Non conforme)."""
+        """Mesures de tous les lots, avec le statut réel de chaque lot (Conforme / En dérive)."""
         mesures = self.model.get_toutes_mesures()
         derive_du_lot = mesures.groupby("numero_lot")["indicateur_derive"].transform("max")
-        mesures["statut"] = derive_du_lot.map({0: "Conforme", 1: "Non conforme"})
+        mesures["statut"] = derive_du_lot.map({0: "Conforme", 1: "En dérive"})
         return mesures
 
     # ---------- 2. Analyse (méthode du notebook) ----------
@@ -68,7 +68,7 @@ class DashboardController:
 
     def get_indicateurs(self, recap: pd.DataFrame) -> dict:
         """Les 4 chiffres clés affichés en haut de la page."""
-        defaut = recap["statut"] == "Non conforme"
+        defaut = recap["statut"] == "En dérive"
         alerte = recap["detection"] == "Alerte"
         return {
             "nb_lots": len(recap),
@@ -79,11 +79,11 @@ class DashboardController:
         }
 
     def filtrer_recap(self, recap: pd.DataFrame, filtre: str) -> pd.DataFrame:
-        """Filtre du tableau : Tous / Alerte / Non conforme / Fausses alertes."""
+        """Filtre du tableau : Tous / Alerte / En dérive / Fausses alertes."""
         if filtre == "Alerte":
             return recap[recap["detection"] == "Alerte"]
-        if filtre == "Non conforme":
-            return recap[recap["statut"] == "Non conforme"]
+        if filtre == "En dérive":
+            return recap[recap["statut"] == "En dérive"]
         if filtre == "Fausses alertes":
             return recap[(recap["detection"] == "Alerte") & (recap["statut"] == "Conforme")]
         return recap
@@ -93,9 +93,9 @@ class DashboardController:
         return pd.crosstab(recap["statut"], recap["detection"])
 
     def tester_impact(self, recap: pd.DataFrame) -> dict:
-        """Compare la pénicilline finale des lots conformes et non conformes (test de Mann-Whitney)."""
+        """Compare la pénicilline finale des lots conformes et en dérive (test de Mann-Whitney)."""
         conformes = recap.loc[recap["statut"] == "Conforme", "penicilline_finale"]
-        derives = recap.loc[recap["statut"] == "Non conforme", "penicilline_finale"]
+        derives = recap.loc[recap["statut"] == "En dérive", "penicilline_finale"]
         _, p_value = mannwhitneyu(conformes, derives, alternative="two-sided")
         return {
             "mediane_conformes": round(float(conformes.median()), 1),
@@ -150,13 +150,13 @@ class DashboardController:
         return fig
 
     def graphique_impact(self, recap: pd.DataFrame):
-        """Boxplot de la pénicilline finale : lots conformes vs lots non conformes."""
+        """Boxplot de la pénicilline finale : lots conformes vs lots en dérive."""
         effectifs = recap["statut"].value_counts()
         fig = px.box(
             recap.reset_index(), x="statut", y="penicilline_finale", color="statut",
             color_discrete_map=COULEURS, points="all", hover_data=["numero_lot"],
             labels={"statut": "", "penicilline_finale": "Pénicilline finale (g/L)"},
-            title="Les lots non conformes produisent moins de pénicilline",
+            title="Les lots en dérive produisent moins de pénicilline",
             template="plotly_white",
         )
         fig.for_each_trace(lambda t: t.update(name=f"{t.name} (n = {effectifs[t.name]})"))
