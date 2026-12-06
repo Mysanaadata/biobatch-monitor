@@ -1,49 +1,63 @@
-# Vue `dataset` (View dans MVC)
-
-# Cette view est responsable uniquement de l'affichage. Elle appelle le controller
-# pour obtenir des données prêtes à être affichées et ne comporte pas de logique
-# métier lourde.
-
+"""Vue Jeu de données : présentation des données IndPenSim (couche View du MVC)."""
 import streamlit as st
-from src.controllers.dataset_controller import DatasetController
+
+from src.controllers.dataset_controller import GROUPES_DE_LOTS, VARIABLES, DatasetController
+
+
+@st.cache_data
+def charger_mesures():
+    """Charge les mesures une seule fois (mise en cache)."""
+    return DatasetController().get_mesures()
+
 
 def load_view():
-    """Vue de description du jeu de données
-    
-    Charge et affiche la page de présentation du Dataset en respectant MVC.
-
-    La vue :
-    - appelle le controller pour récupérer les données,
-    - affiche des textes et des actions (boutons),
-    - présente des visualisations préparées par le controller.
-    """
-
-    st.set_page_config(page_title="Jeu de données", layout="wide")
-
-    st.title("Jeu de données du projet")
-
-    # Instancier / utiliser le controller pour obtenir le dataset
+    """Présente l'origine, la préparation et un aperçu du jeu de données."""
     controller = DatasetController()
-    df = controller.get_dataset() # Appel au controller (c'est lui qui gère la logique métier)
+    mesures = charger_mesures()
+    resume = controller.get_resume(mesures)
 
-    st.subheader("Aperçu des données")
+    st.title("Jeu de données IndPenSim")
     st.markdown(
-        """
-        Ce projet utilise un jeu de données des matchs disputés par Roger Federer de 1998 à 2003.
-        
-        Il est public et disponible gratuitement sur https://github.com/ipython-books/cookbook-2nd-data/blob/master/federer.csv?raw=true.
-        """
+        "Les données proviennent d'**IndPenSim**, une simulation d'une cuve industrielle de "
+        "fermentation de pénicilline de **100 000 litres**, construite à partir de données "
+        "industrielles réelles (Goldrick et al., 2015 et 2019 — Université de Manchester et "
+        "University College London). Elles sont publiques et téléchargées sur Kaggle. "
+        "**Aucune donnée d'entreprise n'est utilisée.**"
     )
 
-    # Afficher un aperçu des données via le controller
-    st.dataframe(df.head(10))
+    # ---------- 1. Chiffres clés ----------
+    col1, col2, col3, col4 = st.columns(4)
+    col1.metric("Lots", resume["nb_lots"])
+    col2.metric("Mesures", f"{resume['nb_mesures']:,}".replace(",", " "))
+    col3.metric("Valeurs manquantes", resume["nb_manquants"])
+    col4.metric("Doublons", resume["nb_doublons"])
 
-    # Afficher un résumé statistique préparé par le controller
+    # ---------- 2. Les 4 groupes de lots ----------
+    st.subheader("Les 100 lots")
+    st.dataframe(GROUPES_DE_LOTS, hide_index=True)
+
+    # ---------- 3. Les variables utilisées ----------
+    st.subheader("Variables utilisées")
+    st.dataframe(VARIABLES, hide_index=True)
+
+    # ---------- 4. Préparation des données ----------
+    st.subheader("Préparation des données")
+    st.markdown(
+        "- **Réduction** : le fichier d'origine (2,5 Go, 2 239 colonnes dont plus de 2 000 de "
+        "spectres Raman) a été lu par blocs de 100 000 lignes ; seules les 14 colonnes utiles "
+        "ont été gardées (9 Mo), dont 6 sont utilisées dans l'application.\n"
+        "- **Qualité** : 0 valeur manquante, 0 doublon.\n"
+        "- **Problème détecté** : un nom de colonne contient des virgules, ce qui décale les "
+        "étiquettes du fichier CSV : les colonnes « Batch ID » et « Fault flag » sont donc "
+        "inexploitables. Le numéro de lot est reconstruit (le temps repart à zéro à chaque lot) "
+        "et la dérive est lue dans « Fault reference ».\n"
+        "- **Transformation** : température convertie de Kelvin en degrés Celsius, puis "
+        "chargement dans la base SQLite (tables lots et mesures)."
+    )
+
+    # ---------- 5. Aperçu et statistiques ----------
+    st.subheader("Aperçu des mesures")
+    st.dataframe(mesures.head(20).round(2), hide_index=True)
+
     st.subheader("Statistiques descriptives")
-    summary = controller.get_summary(df)
-    st.dataframe(summary)
-
-    # Visualisation fournie par le controller
-    st.subheader("Visualisation : événements par année")
-    fig = controller.plot_counts_by_year(df)
-    st.pyplot(fig)
+    st.dataframe(controller.get_statistiques(mesures))

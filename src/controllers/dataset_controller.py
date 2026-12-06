@@ -1,65 +1,55 @@
-# Dataset controller (MVC) — Responsable de la logique métier et de l'accès aux données pour la vue dataset.py.
-
-# Rôle du controller :
-# - récupérer les données via le model (ici, simplifié en interne),
-# - préparer/transformer les données pour la vue,
-# - exposer des fonctions simples que la vue peut appeler sans connaître
-#   les détails d'implémentation.
-
+"""Logique métier de la page Jeu de données (couche Controller du MVC)."""
 import pandas as pd
-import matplotlib.pyplot as plt
+
+from src.models.lot_model import LotModel
+
+# Les 4 groupes de lots décrits par les auteurs du jeu de données (Goldrick et al., 2019)
+GROUPES_DE_LOTS = pd.DataFrame({
+    "Lots": ["1 à 30", "31 à 60", "61 à 90", "91 à 100"],
+    "Mode de pilotage / particularité": ["Recette fixe", "Opérateurs",
+                                         "Contrôle avancé (spectroscopie Raman)",
+                                         "Lots en dérive (défauts simulés du procédé)"],
+})
+
+# Les variables utilisées dans l'application
+VARIABLES = pd.DataFrame({
+    "Variable": ["Temps", "pH", "Température", "Oxygène dissous", "Pénicilline", "Indicateur de dérive"],
+    "Unité": ["h", "—", "°C", "mg/L", "g/L", "0 / 1"],
+    "Rôle": ["Axe du temps de chaque lot", "Paramètre critique régulé", "Paramètre critique régulé",
+             "Activité des micro-organismes", "Production (qualité du lot)",
+             "Vérité terrain : sert uniquement à valider la détection"],
+})
+
+NOMS_COLONNES = {
+    "numero_lot": "Lot", "temps_h": "Temps (h)", "ph": "pH", "temperature": "Température (°C)",
+    "oxygene": "Oxygène (mg/L)", "penicilline": "Pénicilline (g/L)", "indicateur_derive": "Dérive",
+}
 
 
 class DatasetController:
-    """Controller minimal pour la page `dataset`.
+    """Prépare la présentation du jeu de données IndPenSim pour la vue."""
 
-    Méthodes utiles pour la view :
-    - get_dataset() -> pd.DataFrame
-    - get_summary(df) -> pd.DataFrame
-    - plot_counts_by_year(df) -> matplotlib.figure.Figure
-    """
+    def __init__(self) -> None:
+        self.model = LotModel()
 
-    @staticmethod
-    def get_dataset() -> pd.DataFrame:
-        """Retourne un DataFrame d'exemple.
+    def get_mesures(self) -> pd.DataFrame:
+        """Toutes les mesures, avec des noms de colonnes lisibles."""
+        return self.model.get_toutes_mesures().rename(columns=NOMS_COLONNES)
 
-        Ici on télécharge un CSV public (dataset d'exemple).
-        """
-        url = (
-            "https://github.com/ipython-books/"
-            "cookbook-2nd-data/blob/master/"
-            "federer.csv?raw=true"
-        )
-        df = pd.read_csv(url, parse_dates=["start date"], dayfirst=True)
-        # Exemple de nettoyage minimal : s'assurer que la colonne date est bien en datetime
-        df["start date"] = pd.to_datetime(df["start date"], errors="coerce")
-        return df
+    def get_resume(self, mesures: pd.DataFrame) -> dict:
+        """Chiffres clés de la qualité des données."""
+        return {
+            "nb_mesures": len(mesures),
+            "nb_lots": mesures["Lot"].nunique(),
+            "nb_manquants": int(mesures.isna().sum().sum()),
+            "nb_doublons": int(mesures.duplicated().sum()),
+        }
 
-    @staticmethod
-    def get_summary(df: pd.DataFrame) -> pd.DataFrame:
-        """Retourne des statistiques descriptives utiles pour la view."""
-        # Nb : retournons la description transposée pour affichage plus lisible
-        summary = df.describe(include="all").transpose()
-        # Convertir tous les Timestamp en ISO8601 puis tout en str pour éviter les types mixtes
-        summary = summary.map(lambda x: x.isoformat() if isinstance(x, pd.Timestamp) else x)
-        summary = summary.astype(str)
-        return summary
-
-    @staticmethod
-    def plot_counts_by_year(df: pd.DataFrame) -> plt.Figure:
-        """Crée une figure matplotlib montrant le nombre d'événements par année.
-
-        La view peut alors afficher la figure via `st.pyplot(fig)`.
-        """
-        fig, ax = plt.subplots(figsize=(8, 3.5))
-        if "start date" in df.columns:
-            years = df["start date"].dt.year.dropna().astype(int)
-            counts = years.value_counts().sort_index()
-            counts.plot(kind="bar", ax=ax, color="#2b8cbe")
-            ax.set_title("Nombre d'événements / matches par année")
-            ax.set_xlabel("Année")
-            ax.set_ylabel("Nombre")
-            plt.tight_layout()
-        else:
-            ax.text(0.5, 0.5, "Pas de colonne 'start date' disponible", ha="center")
-        return fig
+    def get_statistiques(self, mesures: pd.DataFrame) -> pd.DataFrame:
+        """Statistiques descriptives des paramètres mesurés (moyenne, min, max…)."""
+        colonnes = ["pH", "Température (°C)", "Oxygène (mg/L)", "Pénicilline (g/L)"]
+        stats = mesures[colonnes].describe().T
+        stats = stats.rename(columns={"count": "Nombre", "mean": "Moyenne", "std": "Écart-type",
+                                      "min": "Min", "25%": "Q1", "50%": "Médiane", "75%": "Q3",
+                                      "max": "Max"})
+        return stats.round(2)
