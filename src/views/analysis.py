@@ -45,7 +45,7 @@ def load_view():
     # ---------- 1. Les 4 indicateurs clés ----------
     col1, col2, col3, col4 = st.columns(4)
     col1.metric("Nombre de lots", kpi["nb_lots"])
-    col2.metric("Lots non conformes (réel)", kpi["nb_defauts"])
+    col2.metric("Lots en dérive (réel)", kpi["nb_defauts"])
     col3.metric("Lots en alerte", kpi["nb_alertes"])
     col4.metric("Fausses alertes", kpi["nb_fausses_alertes"])
     st.caption("⚠️ Limite : seuils choisis et évalués sur les mêmes 100 lots : résultat optimiste.")
@@ -55,7 +55,7 @@ def load_view():
 
     # ---------- 2. Tableau récapitulatif avec filtre ----------
     with onglet1:
-        filtre = st.radio("Afficher", ["Tous", "Alerte", "Non conforme", "Fausses alertes"], horizontal=True)
+        filtre = st.radio("Afficher", ["Tous", "Alerte", "En dérive", "Fausses alertes"], horizontal=True)
         tableau = controller.filtrer_recap(recap, filtre)
         st.dataframe(tableau.rename(columns=NOMS_COLONNES))
         st.caption(f"{len(tableau)} lot(s) affiché(s).")
@@ -87,7 +87,7 @@ def load_view():
 
         st.subheader("Validation de la règle de détection")
         st.dataframe(controller.tableau_validation(recap))
-        st.caption(f"{kpi['nb_defauts_trouves']} lots non conformes détectés sur {kpi['nb_defauts']}, "
+        st.caption(f"{kpi['nb_defauts_trouves']} lots en dérive détectés sur {kpi['nb_defauts']}, "
                    f"{kpi['nb_fausses_alertes']} fausses alertes sur "
                    f"{kpi['nb_lots'] - kpi['nb_defauts']} lots conformes. "
                    "Limite : seuils choisis et testés sur les mêmes lots (résultat optimiste).")
@@ -97,6 +97,6 @@ def load_view():
         st.plotly_chart(controller.graphique_impact(recap))
         resultat = controller.tester_impact(recap)
         st.write(f"Pénicilline finale médiane : **{resultat['mediane_conformes']} g/L** (lots conformes) "
-                 f"contre **{resultat['mediane_derives']} g/L** (lots non conformes).")
+                 f"contre **{resultat['mediane_derives']} g/L** (lots en dérive).")
         st.write(f"Test de Mann-Whitney : p = {resultat['p_value']} "
                  "(inférieur à 0,05 : il est peu probable que la différence soit due au hasard).")

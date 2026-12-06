@@ -57,7 +57,7 @@ def load_view():
 
     # ---------- 5. Aperçu et statistiques ----------
     st.subheader("Aperçu des mesures")
-    st.dataframe(mesures.head(20).round(2), hide_index=True)
+    st.dataframe(mesures.head(20).round(3), hide_index=True)
 
     st.subheader("Statistiques descriptives")
     st.dataframe(controller.get_statistiques(mesures))
