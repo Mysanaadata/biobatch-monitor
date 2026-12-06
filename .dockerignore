@@ -1,0 +1,18 @@
+# Ce qui ne doit PAS entrer dans l'image Docker
+
+# Historique Git et fichiers Python générés
+.git
+**/__pycache__
+
+# Fichier d'origine de 2,5 Go : seul dataset_reduit.csv (9 Mo) est utile
+data/indpensim/100_Batches_IndPenSim_V3.csv
+data/indpensim/100_Batches_Indpensim_V3.csv
+
+# Données personnelles : le conteneur crée sa propre base, neuve (RGPD)
+data/users.db
+session.json
+
+# Documents et travaux d'exploration
+*.docx
+notebooks/
+ghraphiques/
