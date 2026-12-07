@@ -5,27 +5,31 @@ from src.controllers.home_controller import HomeController
 
 
 def load_view():
-    """Présente le problème, la solution et les chiffres clés de l'application."""
+    """Présente le contexte, la solution et les chiffres clés de l'application."""
     chiffres = HomeController().get_chiffres()
 
     # ---------- 1. Titre ----------
     st.title("BioBatch Monitor")
     st.subheader("Suivi des lots de fermentation et gestion des non-conformités")
 
-    # ---------- 2. Le problème ----------
+    # ---------- 2. Le contexte ----------
     st.markdown(
-        "**Le problème.** Dans une fermentation industrielle de pénicilline, une dérive du pH "
-        "ou de la température pendant le procédé peut réduire la production de pénicilline. "
-        "Si elle n'est pas détectée pendant le procédé, le lot risque d'être rejeté sans que "
-        "l'écart soit documenté."
+        "**Le contexte.** Lors d'un procédé de fermentation pour la production de pénicilline, "
+        "des dérives de paramètres critiques tels que le pH ou la température peuvent survenir. "
+        "Ces écarts peuvent avoir un impact sur la qualité du produit, le rendement du procédé "
+        "et la conformité du lot. En l'absence d'une détection et d'une traçabilité appropriées, "
+        "le lot peut faire l'objet d'une non-conformité pouvant conduire à sa mise en quarantaine "
+        "ou à son rejet."
     )
 
     # ---------- 3. La solution ----------
     st.markdown(
-        "**La solution.** BioBatch Monitor compare chaque lot à un **profil normal** construit "
-        "à partir des lots conformes, signale les lots en alerte, et permet de déclarer et "
-        "traiter une **non-conformité (NC)** jusqu'à sa clôture : analyse d'impact, cause racine, "
-        "décision sur le lot et actions correctives et préventives (CAPA)."
+        "**La solution.** BioBatch Monitor assure le suivi des paramètres critiques du procédé "
+        "et compare chaque lot à un profil de référence établi à partir de lots conformes. "
+        "L'application identifie les écarts potentiels, facilite la déclaration et le traitement "
+        "des non-conformités (NC), documente l'analyse d'impact et la recherche de causes racines, "
+        "et permet le suivi des décisions qualité ainsi que des actions correctives et préventives (CAPA), "
+        "dans une démarche inspirée des exigences BPF."
     )
 
     # ---------- 4. Chiffres clés (lus dans la base) ----------
@@ -33,16 +37,24 @@ def load_view():
     col1.metric("Lots suivis", chiffres["nb_lots"])
     col2.metric("Lots en quarantaine", chiffres["nb_quarantaine"])
     col3.metric("NC en cours", chiffres["nb_nc_ouvertes"])
-    st.caption("Seuls les lots pour lesquels une NC a été déclarée passent en quarantaine. "
-               "Les lots en alerte de la règle de détection sont listés dans la page Analyse.")
+    st.caption(
+        "Conformément aux pratiques qualité, seuls les lots ayant fait l'objet d'une déclaration "
+        "de non-conformité sont placés en quarantaine. Les lots présentant des écarts détectés "
+        "par les règles de surveillance sont disponibles dans la page Analyse pour investigation."
+    )
 
     # ---------- 5. Mode d'emploi ----------
     st.subheader("Comment utiliser l'application")
     st.markdown(
-        "1. **Jeu de données** : découvrir les 100 lots simulés et leur préparation.\n"
-        "2. **Analyse** : repérer les lots en alerte et mesurer l'impact des dérives sur la production.\n"
-        "3. **Non-conformités** : déclarer une NC, l'analyser, décider du devenir du lot et suivre les CAPA.\n"
-        "4. **Conclusion** : les résultats, les limites et les pistes d'amélioration."
+        "1. **Jeu de données** : consulter les lots de fermentation et les données de procédé associées.\n"
+        "2. **Analyse** : identifier les écarts de paramètres critiques et évaluer leur impact potentiel.\n"
+        "3. **Non-conformités** : enregistrer une NC, réaliser l'investigation, documenter la décision "
+        "qualité et suivre les CAPA.\n"
+        "4. **Conclusion** : présenter les résultats, les limites de l'approche et les perspectives "
+        "d'amélioration."
     )
 
-    st.caption("Données publiques simulées (IndPenSim) — aucune donnée d'entreprise n'est utilisée.")
+    st.caption(
+        "Jeu de données simulé à des fins pédagogiques, basé sur IndPenSim. "
+        "Aucune donnée industrielle ou confidentielle n'est utilisée."
+    )
