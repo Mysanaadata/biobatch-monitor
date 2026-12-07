@@ -7,6 +7,8 @@ NAVBAR_PATHS = {
 }
 
 SETTINGS = {
-    'DÉCONNEXION':'/logout'
+    'PARAMÈTRES': '/settings',
+    'DÉCONNEXION': '/logout'
 }
+
  
