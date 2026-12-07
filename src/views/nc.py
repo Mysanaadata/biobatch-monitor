@@ -41,9 +41,11 @@ def preparer_liste(ncs):
 
 
 def afficher_resultat(resultat: dict) -> None:
-    """Affiche le message renvoyé par le controller (vert si succès, rouge sinon)."""
+    """Affiche le message du controller. En cas de succès, recharge la page pour
+    afficher les données à jour, et garde le message vert pour l'afficher après."""
     if resultat["success"]:
-        st.success(resultat["message"])
+        st.session_state["message_nc"] = resultat["message"]
+        st.rerun()
     else:
         st.error(resultat["message"])
 
@@ -60,6 +62,11 @@ def load_view():
     st.title("Non-conformités")
     role = "Responsable Assurance Qualité" if est_aq else "Technicien(ne) contrôle qualité"
     st.caption(f"Connecté(e) : {utilisateur['email']} — rôle : {role}")
+
+    # Message vert de la dernière action réussie (gardé pendant le rechargement)
+    message = st.session_state.pop("message_nc", None)
+    if message:
+        st.success(message)
 
     onglet1, onglet2, onglet3 = st.tabs(["➕ Déclarer une NC", "📋 Liste des NC", "🛠️ Traiter une NC"])
 

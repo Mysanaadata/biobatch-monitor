@@ -1,5 +1,6 @@
 """Logique métier de la page Jeu de données (couche Controller du MVC)."""
 import pandas as pd
+import plotly.graph_objects as go
 
 from src.models.lot_model import LotModel
 
@@ -26,6 +27,18 @@ NOMS_COLONNES = {
     "numero_lot": "Lot", "temps_h": "Temps (h)", "ph": "pH", "temperature": "Température (°C)",
     "oxygene": "Oxygène dissous (mg/L)", "penicilline": "Pénicilline (g/L)", "indicateur_derive": "Dérive (0/1)",
 }
+
+
+# Paramètres proposés dans le graphique des courbes (nom affiché -> colonne)
+PARAMETRES_COURBES = {
+    "Pénicilline (g/L)": "Pénicilline (g/L)",
+    "Température (°C)": "Température (°C)",
+    "pH": "pH",
+    "Oxygène dissous (mg/L)": "Oxygène dissous (mg/L)",
+}
+COULEURS_STATUT = {"Conforme": "#2b8cbe", "En dérive": "#d7301f"}
+# Même couleur que les lignes, mais transparente (20 %) pour les zones
+COULEURS_ZONE = {"Conforme": "rgba(43, 140, 190, 0.2)", "En dérive": "rgba(215, 48, 31, 0.2)"}
 
 
 class DatasetController:
@@ -55,3 +68,32 @@ class DatasetController:
                                       "min": "Min", "25%": "Q1", "50%": "Médiane", "75%": "Q3",
                                       "max": "Max"})
         return stats.round(2)
+
+    def graphique_courbes(self, mesures: pd.DataFrame, colonne: str):
+        """Profil médian des lots conformes et des lots en dérive, avec la bande 25 %–75 %."""
+        donnees = mesures.copy()
+        donnees["Statut"] = (donnees.groupby("Lot")["Dérive (0/1)"].transform("max")
+                             .map({0: "Conforme", 1: "En dérive"}))
+        # Temps arrondi à l'heure : tous les lots partagent la même grille de temps
+        donnees["Temps (h)"] = donnees["Temps (h)"].round()
+        groupes = donnees.groupby(["Statut", "Temps (h)"])
+        profil = groupes[colonne].quantile([0.25, 0.5, 0.75]).unstack()
+        # On ne garde que les instants où au moins 5 lots sont encore en cours
+        profil = profil[groupes["Lot"].nunique() >= 5]
+
+        fig = go.Figure()
+        for statut, couleur in COULEURS_STATUT.items():
+            p = profil.loc[statut]
+            fig.add_trace(go.Scatter(x=p.index, y=p[0.75], mode="lines", line=dict(width=0),
+                                     showlegend=False, hoverinfo="skip"))
+            fig.add_trace(go.Scatter(x=p.index, y=p[0.25], mode="lines", line=dict(width=0),
+                                     fill="tonexty", fillcolor=COULEURS_ZONE[statut],
+                                     showlegend=False, hoverinfo="skip"))
+            fig.add_trace(go.Scatter(x=p.index, y=p[0.5], mode="lines", line=dict(color=couleur, width=3),
+                                     name=f"{statut} (médiane)"))
+        fig.update_layout(title=f"{colonne} : profil médian des lots conformes et des lots en dérive",
+                          xaxis_title="Temps (h)", yaxis_title=colonne, template="plotly_white",
+                          height=420, legend=dict(orientation="h", y=1.12, x=1, xanchor="right"))
+        fig.add_annotation(text="Zone colorée : la moitié des mesures (25e – 75e percentile)",
+                           xref="paper", yref="paper", x=0, y=-0.18, showarrow=False, font=dict(size=12))
+        return fig

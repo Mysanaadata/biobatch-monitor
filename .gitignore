@@ -10,3 +10,7 @@ data/continuous_factory_process.csv
 *.docx
 docs/*.lo1
 docs/Looping2.loo
+
+# Données personnelles : base des comptes et session (ne jamais publier)
+data/users.db
+session.json
