@@ -16,19 +16,19 @@ def navbar_component():
 
     navbar_items = ''
     for key, value in NAVBAR_PATHS.items():
-        navbar_items += (f'<li><a class="navitem" href="/?nav=%2F{value}"><span class="nav-label">{key}</span></a></li>')
+        navbar_items += (f'<li><a class="navitem" href="/?nav=%2F{value}" target="_self"><span class="nav-label">{key}</span></a></li>')
 
     settings_items = ''
     for key, value in SETTINGS.items():
         settings_items += (
-            f'<a href="/?nav={value}" class="settingsNav">{key}</a>')
+            f'<a href="/?nav={value}" class="settingsNav" target="_self">{key}</a>')
 
     component = rf'''
             <div class="navbar-wrap">
                 <nav class="navbar" id="navbar">
                     <div class="nav-container">
                         <div class="brand">
-                            <a href="/?nav=%2Fhome" class="brand-link">🧪 BioBatch Monitor</a>
+                            <a href="/?nav=%2Fhome" class="brand-link" target="_self">🧪 BioBatch Monitor</a>
                         </div>
                         <ul class="navlist">
                             {navbar_items}
