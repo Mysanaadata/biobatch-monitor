@@ -3,7 +3,6 @@ matplotlib
 numpy
 pandas
 seaborn
-streamlit
-certifi
+streamlit==1.65.0
 plotly
 scipy
