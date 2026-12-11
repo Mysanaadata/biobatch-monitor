@@ -38,13 +38,12 @@ def load_view():
     st.plotly_chart(controller.graphique_courbes(mesures, PARAMETRES_COURBES[nom]))
 
     # ---------- 3. Les lots et les variables ----------
-    gauche, droite = st.columns(2)
-    with gauche:
-        st.subheader("Les 100 lots")
-        st.dataframe(GROUPES_DE_LOTS, hide_index=True)
-    with droite:
-        st.subheader("Variables utilisées")
-        st.dataframe(VARIABLES, hide_index=True)
+    # Petits tableaux fixes de documentation : st.table (sans tri ni défilement),
+    # rangés dans des expanders pour ne pas surcharger la page
+    with st.expander("Les 4 groupes de lots"):
+        st.table(GROUPES_DE_LOTS.set_index("Lots"))
+    with st.expander("Dictionnaire des variables"):
+        st.table(VARIABLES.set_index("Variable"))
 
     # ---------- 4. Préparation des données ----------
     st.subheader("Préparation des données")

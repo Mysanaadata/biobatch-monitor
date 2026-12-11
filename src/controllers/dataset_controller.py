@@ -19,7 +19,7 @@ VARIABLES = pd.DataFrame({
     "Rôle": ["Axe du temps de chaque lot", "Paramètre critique du procédé (CPP), régulé",
              "Paramètre critique du procédé (CPP), régulé",
              "Indicateur de l'activité des micro-organismes",
-             "Concentration finale (indicateur de rendement du lot)",
+             "Concentration de pénicilline (rendement du lot)",
              "Statut de référence (simulé) : sert uniquement à valider la règle de détection"],
 })
 
