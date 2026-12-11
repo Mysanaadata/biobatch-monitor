@@ -30,9 +30,9 @@ def load_view():
             "température peut réduire le rendement et conduire à une non-conformité, voire au rejet du lot."
         )
         st.markdown(
-            "**La solution.** BioBatch Monitor compare chaque lot à un profil de référence, signale "
-            "les écarts et trace la non-conformité jusqu'à sa clôture : investigation, décision "
-            "qualité et CAPA."
+            "**La solution.** BioBatch Monitor aide à repérer les lots qui s'écartent d'un profil "
+            "de référence et permet de suivre la non-conformité jusqu'à sa clôture : investigation, "
+            "décision qualité et CAPA."
         )
         col1, col2, col3 = st.columns(3)
         col1.metric("Lots suivis", chiffres["nb_lots"])
@@ -48,7 +48,7 @@ def load_view():
     st.subheader("Comment utiliser l'application")
     st.markdown(
         "1. **Jeu de données** : les lots et leurs données de procédé\n"
-        "2. **Analyse** : les écarts et leur impact sur la production\n"
+        "2. **Analyse** : les écarts et leur lien avec le rendement\n"
         "3. **Non-conformités** : déclaration, investigation, décision qualité, CAPA\n"
         "4. **Conclusion** : résultats, limites et perspectives"
     )

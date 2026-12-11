@@ -81,6 +81,9 @@ class DatasetController:
         # On ne garde que les instants où au moins 5 lots sont encore en cours
         profil = profil[groupes["Lot"].nunique() >= 5]
 
+        # Nombre de lots de chaque groupe, affiché dans la légende
+        nb_lots = donnees.groupby("Statut")["Lot"].nunique()
+
         fig = go.Figure()
         for statut, couleur in COULEURS_STATUT.items():
             p = profil.loc[statut]
@@ -90,7 +93,7 @@ class DatasetController:
                                      fill="tonexty", fillcolor=COULEURS_ZONE[statut],
                                      showlegend=False, hoverinfo="skip"))
             fig.add_trace(go.Scatter(x=p.index, y=p[0.5], mode="lines", line=dict(color=couleur, width=3),
-                                     name=f"{statut} (médiane)"))
+                                     name=f"{statut}, n = {nb_lots[statut]} (médiane)"))
         fig.update_layout(title=f"{colonne} : profil médian des lots conformes et des lots en dérive",
                           xaxis_title="Temps (h)", yaxis_title=colonne, template="plotly_white",
                           height=420, legend=dict(orientation="h", y=1.12, x=1, xanchor="right"))
