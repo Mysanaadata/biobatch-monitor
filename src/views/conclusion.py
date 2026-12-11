@@ -33,10 +33,10 @@ def load_view():
     with droite:
         st.subheader("Ce que l'on retient")
         st.markdown(
-            "- **Baisse de production** : 2,5 fois moins de pénicilline dans les lots en dérive.\n"
-            "- **Meilleur signal : la température**, hors zone 24 % du temps contre 8 % "
+            "- **Production** : pénicilline médiane plus basse dans les lots en dérive (lien observé, pas une cause prouvée).\n"
+            "- **Sur les 2 paramètres étudiés**, la température s'écarte le plus : hors zone 24 % du temps contre 8 % "
             "(pH : 19 % contre 9 %).\n"
-            "- **Règle de détection** : sensibilité 100 %, spécificité 82 % (16 fausses alertes).\n"
+            "- **Règle de détection** : sensibilité 100 %, spécificité 82 % (16 fausses alertes), seuils testés sur les mêmes lots.\n"
             "- **Démarche qualité** : chaque écart devient une NC tracée, de la déclaration à la clôture."
         )
 
@@ -48,6 +48,7 @@ def load_view():
             "- Données simulées\n"
             "- 10 lots en dérive seulement\n"
             "- Seuils testés sur les mêmes lots : résultat optimiste\n"
+            "- D'autres facteurs peuvent expliquer les défauts (aération, alimentation en sucre)\n"
             "- Règle à valider avant tout usage en production (BPF)"
         )
     with droite:
