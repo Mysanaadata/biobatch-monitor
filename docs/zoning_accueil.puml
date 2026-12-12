@@ -1,0 +1,8 @@
+@startsalt
+{+
+  {+ MENU : logo + liens de navigation + Paramètres }
+  {+ TITRE + SOUS-TITRE }
+  {+ CONTEXTE + SOLUTION + CHIFFRES CLÉS | GRAPHIQUE : répartition des lots }
+  {+ MODE D'EMPLOI : les 4 pages de l'application }
+}
+@endsalt

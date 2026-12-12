@@ -1,3 +1,4 @@
+@startuml
 title Déclarer une non-conformité
 
 actor "Technicien CQ" as Tech

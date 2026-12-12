@@ -1,0 +1,15 @@
+@startsalt
+{+
+  {* BioBatch Monitor | Accueil | Jeu de données | Analyse | Non-conformités | Conclusion | Paramètres }
+  ..
+  Connexion / Inscription
+  ..
+  E-mail
+  "                                        "
+  Mot de passe
+  "****************                        "
+  { [Se connecter] | [S'inscrire] }
+  ..
+  Message : Adresse e-mail invalide.
+}
+@endsalt

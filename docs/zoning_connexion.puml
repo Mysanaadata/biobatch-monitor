@@ -1,0 +1,9 @@
+@startsalt
+{+
+  {+ MENU : logo + liens de navigation }
+  {+ TITRE DE LA PAGE }
+  {+ FORMULAIRE : e-mail + mot de passe }
+  {+ BOUTONS : se connecter / s'inscrire }
+  {+ ZONE MESSAGE : erreur ou succès }
+}
+@endsal

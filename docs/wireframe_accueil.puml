@@ -1,0 +1,22 @@
+@startsalt
+{+
+  {* BioBatch Monitor | Accueil | Jeu de données | Analyse | Non-conformités | Conclusion | Paramètres }
+  ..
+  BioBatch Monitor
+  Suivi des lots de fermentation et gestion des non-conformités
+  ..
+  {
+    Le contexte : texte court | (graphique en anneau)
+    La solution : texte court | Conforme / Fausse alerte / Dérive
+    Lots suivis : 100 | .
+    Lots en quarantaine : 1 | .
+    NC en cours : 1 | .
+  }
+  ..
+  Comment utiliser l'application
+  1. Jeu de données
+  2. Analyse
+  3. Non-conformités
+  4. Conclusion
+}
+@endsalt
