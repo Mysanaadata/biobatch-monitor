@@ -1,0 +1,66 @@
+Table users {
+  uid integer [pk, increment]
+  email varchar(100) [unique, not null]
+  password varchar(64) [not null]
+  role varchar(20) [not null]
+}
+
+Table lots {
+  numero_lot integer [pk]
+  date_debut date
+  duree_h real
+  statut varchar(20) [not null]
+}
+
+Table mesures {
+  numero_mesure integer [pk, increment]
+  temps_h real
+  penicilline real
+  ph real
+  temperature real
+  oxygene real
+  volume real
+  indicateur_derive integer
+  numero_lot integer [not null, ref: > lots.numero_lot]
+}
+
+Table non_conformites {
+  numero_nc integer [pk, increment]
+  date_ouverture date [not null]
+  parametre_derive varchar(50)
+  description text
+  analyse_impact text
+  cause_racine text
+  criticite varchar(10)
+  decision varchar(50)
+  statut varchar(30) [not null]
+  date_cloture date
+  numero_lot integer [not null, ref: > lots.numero_lot]
+  numero_utilisateur integer [not null, ref: > users.uid]
+}
+
+Table capas {
+  numero_capa integer [pk, increment]
+  description text [not null]
+  "type" varchar(12)
+  date_echeance date
+  efficacite_verifiee integer [not null]
+  numero_nc integer [not null, ref: > non_conformites.numero_nc]
+}
+
+Table historique_modifications {
+  numero_modif integer [pk, increment]
+  champ varchar(50) [not null]
+  ancienne_valeur text
+  nouvelle_valeur text
+  motif text [not null]
+  date_modif datetime [not null]
+  numero_nc integer [not null, ref: > non_conformites.numero_nc]
+  numero_utilisateur integer [not null, ref: > users.uid]
+}
+Table logs {
+  id integer [pk, increment]
+  uid integer [ref: > users.uid]
+  action varchar(50)
+  value varchar(50)
+}

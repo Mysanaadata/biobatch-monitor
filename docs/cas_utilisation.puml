@@ -1,0 +1,64 @@
+@startuml
+left to right direction
+
+' ---------- 1. Les acteurs ----------
+actor Visiteur
+actor "Technicien CQ" as Tech
+actor "Responsable\nAssurance Qualité" as AQ
+
+' ---------- 2. L'héritage ----------
+Visiteur <|-- Tech
+Tech <|-- AQ
+
+' ---------- 3. Le système et ses cas d'utilisation ----------
+rectangle "BioBatch Monitor" {
+  usecase "Créer un compte" as Compte
+  usecase "Se connecter" as Login
+  usecase "Modifier ses paramètres" as Param
+  usecase "Supprimer son compte\n(RGPD)" as Suppr
+  usecase "Consulter le tableau\nde bord des lots" as TdB
+  usecase "Filtrer par lot\nou paramètre" as Filtrer
+  usecase "Déclarer une NC" as Declarer
+  usecase "Mettre le lot\nen quarantaine" as Quar
+  usecase "Consulter les NC" as ConsNC
+  usecase "Documenter l'impact\net les causes racines" as Doc
+  usecase "Exporter la fiche NC\nvers le dossier de lot" as Export
+  usecase "Évaluer la criticité\n(mineure / majeure / critique)" as Crit
+  usecase "Décider du devenir du lot\n(dérogation, retraitement,\ndestruction)" as Decider
+  usecase "Définir une CAPA" as CAPA
+  usecase "Clôturer la NC" as Cloturer
+  usecase "Vérifier l'efficacité\nde la CAPA" as Eff
+  usecase "Suivre les tendances\ndes NC" as Tendances
+}
+
+' ---------- 4. Qui fait quoi ----------
+Crit -- AQ
+Decider -- AQ
+CAPA -- AQ
+Cloturer -- AQ
+Tendances -- AQ
+Visiteur -- Compte
+Tech -- Param
+Tech -- Suppr
+Tech -- TdB
+Tech -- Declarer
+Tech -- ConsNC
+' ---------- 5. include : obligatoire ----------
+Param ..> Login : <<include>>
+Suppr ..> Login : <<include>>
+TdB ..> Login : <<include>>
+Declarer ..> Login : <<include>>
+ConsNC ..> Login : <<include>>
+Crit ..> Login : <<include>>
+Decider ..> Login : <<include>>
+CAPA ..> Login : <<include>>
+Cloturer ..> Login : <<include>>
+Tendances ..> Login : <<include>>
+Declarer ..> Quar : <<include>>
+Cloturer ..> Eff : <<include>>
+
+' ---------- 6. extend : optionnel ----------
+Filtrer ..> TdB : <<extend>>
+Doc ..> ConsNC : <<extend>>
+Export ..> ConsNC : <<extend>>
+@enduml
