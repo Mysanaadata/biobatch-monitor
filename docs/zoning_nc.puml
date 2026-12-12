@@ -1,0 +1,12 @@
+@startsalt
+{+
+  {+ MENU : logo + liens de navigation + Paramètres }
+  {+ TITRE + utilisateur connecté et son rôle }
+  {+ ONGLET : Déclarer une NC | ONGLET : Liste des NC | ONGLET : Traiter une NC }
+  {+ CHOIX DE LA NC + historique des modifications (piste d'audit) }
+  {+ 1. ANALYSE : impact, cause racine, motif }
+  {+ 2. DÉCISION AQ : criticité, décision sur le lot }
+  {+ 3. CAPA : liste, ajout, vérification de l'efficacité }
+  {+ 4. CLÔTURE DE LA NC }
+}
+@endsalt

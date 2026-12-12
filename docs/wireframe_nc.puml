@@ -1,0 +1,37 @@
+@startsalt
+{+
+  {* BioBatch Monitor | Accueil | Jeu de données | Analyse | Non-conformités | Conclusion | Paramètres }
+  ..
+  Non-conformités
+  Connecté(e) : e-mail - rôle
+  {/ Déclarer une NC | Liste des NC | Traiter une NC }
+  ..
+  Choisir une NC
+  ^NC n° 1 - Lot 98^
+  Lot 98 (statut du lot : Quarantaine)
+  [Historique des modifications (piste d'audit)]
+  ..
+  1. Analyse d'impact et cause racine
+  Analyse d'impact
+  "                                        "
+  Cause racine
+  "                                        "
+  Motif de la modification
+  "                                        "
+  [Enregistrer l'analyse]
+  ..
+  2. Criticité et décision (AQ)
+  { ^Criticité^ | ^Décision^ }
+  [Enregistrer la décision]
+  ..
+  3. Actions correctives et préventives (CAPA)
+  {#
+    Description | Type | Échéance | Efficacité
+    Action 1 | corrective | 31/12 | à vérifier
+  }
+  { [Ajouter la CAPA] | [Valider l'efficacité] }
+  ..
+  4. Clôture
+  [Clôturer la NC]
+}
+@endsalt
