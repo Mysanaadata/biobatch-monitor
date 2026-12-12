@@ -1,0 +1,25 @@
+title Déclarer une non-conformité
+
+actor "Technicien CQ" as Tech
+participant "Vue\n(nc.py)" as Vue
+participant "Contrôleur\n(NcController)" as Ctrl
+participant "Modèle\n(NcModel)" as Model
+database "Base SQLite" as BDD
+
+Tech -> Vue : remplit le formulaire\n(lot, paramètre, description)
+Vue -> Ctrl : declarer_nc(utilisateur, lot, paramètre, description)
+
+alt utilisateur non connecté ou description vide
+  Ctrl --> Vue : {success: False, message d'erreur}
+  Vue --> Tech : affiche l'erreur
+else données valides
+  Ctrl -> Model : creer_nc(date, lot, paramètre, description, uid)
+  Model -> BDD : INSERT INTO non_conformites ... VALUES (?, ?, ...)
+  BDD --> Model : numéro de la NC
+  Model --> Ctrl : numero_nc
+  Ctrl -> Model : changer_statut_lot(lot, "quarantaine")
+  Model -> BDD : UPDATE lots SET statut = ? WHERE numero_lot = ?
+  Ctrl --> Vue : {success: True, "NC n° X déclarée, lot en quarantaine"}
+  Vue --> Tech : affiche le message de succès
+end
+@enduml
