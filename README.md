@@ -14,7 +14,7 @@ réalisée dans le cadre du titre RNCP « Concepteur Développeur Data Analyse I
 - **Gestion des NC** : déclaration, quarantaine, analyse, décision de l'Assurance Qualité,
   CAPA, clôture, avec une piste d'audit protégée (BPF).
 
-Données : [IndPenSim](https://www.kaggle.com/) (simulation publique, 100 lots). Aucune donnée d'entreprise.
+Données : [IndPenSim](https://data.mendeley.com/datasets/pdnjz7zz5x/2) (Goldrick et al., 2019 ; simulation publique, 100 lots). Aucune donnée d'entreprise.
 
 ## Technologies
 
