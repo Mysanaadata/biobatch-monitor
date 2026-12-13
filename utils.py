@@ -1,5 +1,6 @@
 import streamlit as st
 import base64
+import json
 from streamlit.components.v1 import html
 
 from PATHS import NAVBAR_PATHS, SETTINGS
@@ -18,8 +19,21 @@ def navbar_component():
     for key, value in NAVBAR_PATHS.items():
         navbar_items += (f'<li><a class="navitem" href="/?nav=%2F{value}" target="_self"><span class="nav-label">{key}</span></a></li>')
 
+      # Lire la session pour savoir si quelqu'un est connecté
+    try:
+        with open("session.json") as fichier:
+            connecte = json.load(fichier)["email"] != ""
+    except FileNotFoundError:
+        connecte = False
+
+    # Connecté : Paramètres + Déconnexion ; sinon : Connexion seulement
+    if connecte:
+        menu = SETTINGS
+    else:
+        menu = {'CONNEXION': '/login'}
+
     settings_items = ''
-    for key, value in SETTINGS.items():
+    for key, value in menu.items():
         settings_items += (
             f'<a href="/?nav={value}" class="settingsNav" target="_self">{key}</a>')
 
