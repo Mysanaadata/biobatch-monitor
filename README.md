@@ -1,51 +1,50 @@
-[![Review Assignment Due Date](https://classroom.github.com/assets/deadline-readme-button-22041afd0340ce965d47ae6ef1cefeee28c7c493a6346c4f15d667ab976d596c.svg)](https://classroom.github.com/a/Dae1AvyN)
-# Projet Streamlit : Template de démarrage
+# 🧪 BioBatch Monitor
 
-## Auteurs
+Application web de suivi des lots de fermentation et de gestion des non-conformités (NC),
+réalisée dans le cadre du titre RNCP « Concepteur Développeur Data Analyse IA » (DataRockstars).
 
-*Marouan K. : marouan@datarockstars.ai*
+**Auteure :** Sanaa Hagouchi
 
-*Bilel O. : bilel@datarockstars.ai*
+## Le projet
 
-*Matis C. : matis@datarockstars.ai*
+- **Détection des lots en dérive** : chaque lot est comparé à un profil de référence
+  (zone 5 %–95 % des lots conformes) sur le pH et la température.
+- **Impact sur la production** : pénicilline finale médiane de 27,9 g/L (lots conformes)
+  contre 11,1 g/L (lots en dérive), test de Mann-Whitney p = 0,006. Lien observé, pas une cause prouvée.
+- **Gestion des NC** : déclaration, quarantaine, analyse, décision de l'Assurance Qualité,
+  CAPA, clôture, avec une piste d'audit protégée (BPF).
 
-## Démarrage
+Données : [IndPenSim](https://www.kaggle.com/) (simulation publique, 100 lots). Aucune donnée d'entreprise.
 
-- Naviguez jusqu'à ce dossier :
-  ```
-  cd projet-fil-rouge-{username_github}
-  ```
-- Vérifiez que vous voyez bien les fichiers de ce dépôt lorsque vous exécutez `ls`.
+## Technologies
 
-### MacOS / Linux
+Python 3.12 · Streamlit · pandas · Plotly · SciPy · SQLite · unittest · Docker · GitHub Actions
+Architecture **Model – View – Controller**.
 
-- Dans le terminal, exécutez la commande suivante pour démarrer le projet : 
-  ```
-  bash setup.sh
-  ```
-  Vous n'aurez pas à le faire les prochaines fois.
+## Lancer l'application
 
-- Exécutez maintenant la commande suivante pour afficher le site crée à l'aide de Streamlit :
-  ```
-  bash run.sh
-  ```
+### Avec Python
+```
+pip install -r requirements.txt
+python setup.py
+python import_data.py
+streamlit run main.py
+```
 
-### Windows
+### Avec Docker
+```
+docker build -t biobatch .
+docker run -p 8501:8501 biobatch
+```
 
-Exécutez les commandes suivantes, dans l'ordre :
+Ouvrir ensuite http://localhost:8501, puis créer un compte avec « S'inscrire ».
 
-- Pour installer les librairies utiles et initialiser la base de données : 
-    ```
-    pip install --update pip
-    pip install -r requirements.txt
-    python3 setup.py
-    ```
-
-- Pour lancer votre application Streamlit :
-    ```
-    streamlit run main.py
-    ```
+## Tests
+```
+python -m unittest tests/test_database.py -v
+```
 
 ## Documentation
 
-Une documentation vous permettant de bien démarrer et de comprendre le code est mise à votre disposition dans le répertoire `docs` de ce même projet.
+Les documents de conception (cas d'utilisation, séquence, MCD, MLD, MPD, maquettes, charte graphique)
+sont dans le dossier `docs/`. L'analyse exploratoire est dans `notebooks/analyse_lots.ipynb`.
